@@ -1,1 +1,40 @@
+name: Update Horas Liquidadas desde Snowflake
 
+on:
+  schedule:
+    - cron: '0 11 * * 1-5'
+  workflow_dispatch:
+
+jobs:
+  update-csv:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar dependencias
+        run: |
+          pip install --upgrade pip
+          pip install snowflake-connector-python pandas pyarrow
+
+      - name: Ejecutar script de actualización
+        env:
+          SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+          SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+        run: python update_horas_liquidadas.py
+
+      - name: Commit y push del CSV actualizado
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/horas_liquidadas.csv
+          git diff --staged --quiet || git commit -m "Actualizacion automatica horas liquidadas $(date +'%Y-%m-%d %H:%M')"
+          git push
